@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>长城 · 印象</title>
+    <!-- Three.js 库 - 用于 3D 模型渲染 -->
+    <script src="three.min.js"></script>
+    <!-- OrbitControls 用于鼠标控制 -->
+    <script src="OrbitControls.js"></script>
+    <!-- GLTFLoader 用于加载 glTF/GLB 模型 -->
+    <script src="GLTFLoader.js"></script>
+    <!-- DRACOLoader 用于解码 Draco 压缩的模型（本地化） -->
+    <script src="DRACOLoader.js"></script>
+    <!-- 样式表 -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- 开场视频容器 -->
+    <div class="video-container" id="videoContainer">
+        <video class="opening-video" id="openingVideo" autoplay muted playsinline>
+            <!-- 添加您的视频文件，支持MP4格式 -->
+            <source src="images/开头动画.mp4" type="video/mp4">
+            <!-- 如果浏览器不支持视频，显示后备内容 -->
+            您的浏览器不支持视频播放。
+        </video>
+        <!-- 跳过按钮 -->
+        <div class="skip-video" id="skipVideo">⏭️ 跳过开场</div>
+        <!-- 视频加载提示（可选） -->
+        <div class="video-loading" id="videoLoading">加载中...</div>
+    </div>
+    <!-- 背景音乐 -->
+    <audio id="bgMusic" loop autoplay>
+        <source src="images/背景音乐.mp3" type="audio/mpeg">
+        您的浏览器不支持音频播放。
+    </audio>
+
+    <!-- 音乐控制按钮 -->
+    <div class="music-control" id="musicToggle">
+        <span class="music-icon">🔊</span>
+    </div>
+
+    <!-- 点击音效 -->
+    <audio id="clickSound">
+        <source src="images/按键音效.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- 翻页音效 -->
+    <audio id="flipSound">
+        <source src="images/翻页音效.mp3" type="audio/mpeg">
+    </audio>
+
+
+
+    <!-- 主页面 page1 -->
+    <div id="page1" class="page">
+        <!-- 内容区域，宽度等于背景图宽度 -->
+        <div class="page1-content">
+            <!-- 多个互动按钮，放在不同位置 -->
+            <div class="btn-custom" id="exploreBtn1" title="点击了解烽火台" role="button" tabindex="0" data-section="1" data-name="烽火台"></div>
+            <div class="btn-custom" id="exploreBtn2" title="点击了解敌台" role="button" tabindex="0" data-section="2" data-name="敌楼"></div>
+            <div class="btn-custom" id="exploreBtn3" title="点击了解关城" role="button" tabindex="0" data-section="3" data-name="关城"></div>
+            <div class="btn-custom" id="exploreBtn4" title="点击了解墙面" role="button" tabindex="0" data-section="4" data-name="城墙"></div>
+            <!-- 填诗词游戏按钮 - 位置可自行调整 -->
+            <div class="poetry-game-btn" id="poetryGameBtn" title="点击玩填诗词游戏"></div>
+            <!-- 拼图游戏按钮 -->
+            <div class="puzzle-game-btn" id="puzzleGameBtn" title="点击玩拼图游戏"></div>
+        </div>
+
+        <!-- 下方左右进度条提示 -->
+        <div class="scroll-hint">
+            <span>◀</span><i> 拖动滑块 览长城长卷 </i><span>▶</span>
+        </div>
+
+        <!-- 浮层内容 - 左右布局 -->
+        <div id="page2" class="page-overlay hidden">
+            <div class="overlay-bg"></div>
+
+            <div class="detail-container">
+                <!-- 部位标题 -->
+                <h2 class="detail-section-title" id="currentSection"></h2>
+
+                <!-- 左右布局主容器 -->
+                <div class="detail-main">
+                    <!-- 左侧图片区域 -->
+                    <div class="detail-left">
+                        <!-- 单图容器（用于关城、城墙） -->
+                        <div class="single-image-container" id="sectionImage" style="display: block;"></div>
+
+                        <!-- 双图容器（用于烽火台、敌楼） -->
+                        <div class="dual-image-container" id="dualImageContainer" style="display: none;">
+                            <!-- 主图 -->
+                            <div class="main-image" id="mainImage">
+                                <div class="image-label" id="mainImageLabel">整体结构</div>
+                            </div>
+
+                            <!-- 副图 -->
+                            <div class="secondary-image" id="secondaryImage">
+                                <div class="image-label" id="secondaryImageLabel">拆解结构</div>
+                            </div>
+
+                            <!-- 切换提示 -->
+                            <div class="view-toggle-hint">↺ 点击切换视图</div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧文字区域 -->
+                    <div class="detail-right">
+                        <h3 class="detail-title" id="sectionTitle">烽火台</h3>
+                        <h4 class="detail-subtitle" id="sectionSubtitle">传递军情 · 预警敌情</h4>
+                        <div class="detail-description" id="sectionDesc">
+                            烽火台是长城上最重要的军事通信设施，遇敌情时白天燃烟、夜间放火，传递信息。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 返回按钮 -->
+                <div class="detail-back-btn" id="backHomeBtn">⟵ 返回长卷</div>
+            </div>
+        </div>
+        <!-- 目录入口按钮 -->
+        <div class="directory-entry-btn" id="directoryEntryBtn" title="点击打开目录">📋 总目录</div>
+        <!-- 目录浮层 - 三个板块总目录 -->
+        <div id="directoryOverlay" class="page-overlay hidden">
+            <div class="overlay-bg"></div>
+
+            <!-- 关闭按钮 - 移到 container 外面 -->
+            <div class="directory-close-btn" id="directoryCloseBtn">✕</div>
+
+            <div class="directory-container">
+                <!-- 艺术字标题 - 明城天筑 -->
+                <div class="directory-title">
+                    <span class="title-art">明</span>
+                    <span class="title-art">城</span>
+                    <span class="title-art">天</span>
+                    <span class="title-art">筑</span>
+                </div>
+
+                <!-- 三个矩形交互键 -->
+                <div class="directory-buttons">
+                    <div class="directory-btn" data-section="dynasty">
+                        <span class="btn-number">01</span>
+                        <span class="btn-title">历代长城</span>
+                        <span class="btn-desc">穿越时空，探寻长城千年演变</span>
+                    </div>
+                    <div class="directory-btn" data-section="jiayu">
+                        <span class="btn-number">02</span>
+                        <span class="btn-title">嘉峪关模型</span>
+                        <span class="btn-desc">3D 还原天下第一雄关</span>
+                    </div>
+                    <div class="directory-btn" data-section="story">
+                        <span class="btn-number">03</span>
+                        <span class="btn-title">长城故事</span>
+                        <span class="btn-desc">聆听长城的传奇与传说</span>
+                    </div>
+                </div>
+
+                <!-- 返回长卷按钮 - 左上角 -->
+                <div class="directory-back-btn" id="directoryBackBtn">⟵ 返回长卷</div>
+            </div>
+        </div>
+        <!-- 嘉峪关模型 - 3D 模型查看器 -->
+        <div id="jiayuOverlay" class="page-overlay hidden">
+            <div class="overlay-bg"></div>
+
+            <!-- 3D 模型容器 -->
+            <div class="model-viewer-container">
+                <!-- 左上角退出按钮 -->
+                <div class="model-back-btn" id="jiayuBackBtn">⟵ 返回目录</div>
+
+                <!-- 3D 画布容器 -->
+                <div id="modelCanvasContainer" class="model-canvas">
+                    <!-- Three.js 渲染的 canvas 将在这里创建 -->
+                </div>
+
+                <!-- 模型控制说明 -->
+                <div class="model-controls-hint">
+                    <span>🖱️ 左键拖拽旋转 | 右键拖拽平移 | 滚轮缩放</span>
+                </div>
+
+                <!-- 模型加载提示 -->
+                <div class="model-loading" id="modelLoading">
+                    <div class="loading-spinner"></div>
+                    <p>正在加载嘉峪关 3D 模型...</p>
+                </div>
+
+                <!-- 模型信息面板 -->
+                <div class="model-info-panel">
+                    <h3>🏯 嘉峪关</h3>
+                    <p>天下第一雄关</p>
+                    <div class="model-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">朝代</span>
+                            <span class="stat-value">明朝</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">位置</span>
+                            <span class="stat-value">甘肃</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 填诗词游戏浮层 -->
+        <div id="poetryGameOverlay" class="page-overlay hidden">
+            <div class="overlay-bg"></div>
+
+            <div class="game-container">
+                <h2 class="game-title">🏯 长城诗词填空</h2>
+
+                <!-- 诗词卡片 -->
+                <div class="poem-card" id="poemCard">
+                    <div class="poem-title" id="poemTitle"></div>
+                    <div class="poem-author" id="poemAuthor"></div>
+                    <div class="poem-content" id="poemContent"></div>
+                </div>
+
+                <!-- 选项区域 -->
+                <div class="options-area" id="optionsArea"></div>
+
+                <!-- 结果提示（初始隐藏） -->
+                <div class="result-message hidden" id="resultMessage"></div>
+
+                <!-- 游戏控制栏 -->
+                <div class="game-controls">
+                    <div class="game-progress">
+                        <span id="currentPoem">1</span>/<span id="totalPoems">5</span>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="reset-btn" id="resetGameBtn">↺ 重来</button>
+                        <button class="game-nav-btn exit" id="exitGameBtn">🚪 退出</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 拼图游戏浮层 -->
+        <div id="puzzleGameOverlay" class="page-overlay hidden">
+            <div class="overlay-bg"></div>
+
+            <div class="puzzle-game-container">
+                <!-- 关闭按钮 -->
+                <div class="puzzle-close-btn" id="puzzleCloseBtn">✕</div>
+
+                <!-- 游戏标题 -->
+                <h2 class="puzzle-title">🧩 长城拼图</h2>
+
+                <!-- 参考图区域 -->
+                <div class="puzzle-reference">
+                    <img src="images/微信图片1.png" alt="参考图" id="referenceImage">
+                </div>
+
+                <!-- 拼图区域 -->
+                <div class="puzzle-board" id="puzzleBoard">
+                    <!-- 拼图块将通过 JavaScript 动态生成 -->
+                </div>
+
+                <!-- 控制按钮 -->
+                <div class="puzzle-controls">
+                    <button class="puzzle-control-btn" id="shuffleBtn">🔀 打乱</button>
+                    <button class="puzzle-control-btn exit" id="exitPuzzleBtn">🚪 退出</button>
+                </div>
+
+                <!-- 完成提示 -->
+                <div class="puzzle-complete-message hidden" id="puzzleCompleteMessage">
+                    🎉 恭喜！拼图完成！
+                </div>
+            </div>
+        </div>
+
+        <!-- 历代长城介绍界面（保持不变） -->
+        <div id="dynastyOverlay" class="page-overlay hidden">
+            <div class="overlay-bg"></div>
+
+            <div class="poster-container" style="background-image: url('images/海报.jpg');">
+                <!-- 关闭按钮 -->
+                <div class="poster-close-btn" id="dynastyCloseBtn">✕</div>
+
+                <!-- 五个朝代交互键 -->
+                <div class="dynasty-btns">
+                    <div class="dynasty-btn" data-dynasty="spring" style="top: 23%; left: 86%;">春秋战国</div>
+                    <div class="dynasty-btn" data-dynasty="qin" style="top: 36%; left: 75%;">秦</div>
+                    <div class="dynasty-btn" data-dynasty="han" style="top: 45%; left: 67%;">汉</div>
+                    <div class="dynasty-btn" data-dynasty="ming" style="top: 62%; left: 63%;">明</div>
+                    <div class="dynasty-btn" data-dynasty="qing" style="top: 75%; left: 50%;">清</div>
+                </div>
+
+                <!-- 内容展示区 -->
+                <div class="dynasty-content-area hidden" id="dynastyContentArea">
+                    <!-- 左侧固定图片1 -->
+                    <div class="fixed-image1">
+                        <img src="images/图表1.jpg" alt="固定图片1">
+                    </div>
+
+                    <!-- 左侧固定图片2 -->
+                    <div class="fixed-image2">
+                        <img src="images/图表2.jpg" alt="固定图片2">
+                    </div>
+
+                    <!-- 中间总文本框 -->
+                    <div class="total-text-box">
+                        <div class="total-text-content">
+                            长城是中华民族的象征，是世界文化遗产。它蜿蜒万里，横亘千年，见证了中华文明的发展与变迁。从战国时期的诸侯争霸，到秦朝的统一，汉朝的扩张，隋朝的修缮，再到明朝的鼎盛，长城始终守护着这片土地。
+                        </div>
+                    </div>
+
+                    <!-- 右侧可变图片 -->
+                    <div class="variable-image" id="variableImage">
+                        <img src="images/秦.jpg" alt="朝代图片">
+                    </div>
+
+                    <!-- 右侧可变文本框 -->
+                    <div class="variable-text-box" id="variableText">
+                        <div class="variable-text-content">
+                            秦朝长城：秦始皇统一六国后，连接并增修战国长城，西起临洮，东至辽东，蜿蜒万里。采用夯土筑成，是历史上第一道万里长城。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 长城故事 - 3D 旋转图集 -->
+        <div id="storyOverlay" class="page-overlay hidden">
+            <div class="overlay-bg"></div>
+
+            <div class="carousel-3d-container">
+                <!-- 关闭按钮 -->
+                <div class="carousel-close-btn" id="storyCloseBtn">✕</div>
+
+                <!-- 标题 -->
+                <h2 class="carousel-3d-title">🏯 长城故事</h2>
+
+                <!-- 3D 旋转图集 -->
+                <div class="carousel-3d-wrapper">
+                    <!-- 左导航按钮 -->
+                    <div class="carousel-nav-btn prev" id="carouselPrevBtn">❮</div>
+
+                    <!-- 3D 舞台 -->
+                    <div class="carousel-3d-stage" id="carouselStage"></div>
+
+                    <!-- 右导航按钮 -->
+                    <div class="carousel-nav-btn next" id="carouselNextBtn">❯</div>
+                </div>
+
+                <!-- 指示器 -->
+                <div class="carousel-indicators" id="carouselIndicators"></div>
+            </div>
+
+            <!-- 故事文本浮层 -->
+            <div class="story-text-overlay" id="storyTextOverlay">
+                <div class="story-text-container">
+                    <h3 class="story-text-title" id="storyTextTitle"></h3>
+                    <div class="story-text-content" id="storyTextContent"></div>
+                    <div class="story-text-close" id="storyTextClose">✕ 关闭</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="todoOverlay" class="page-overlay hidden">
+            <div class="overlay-bg"></div>
+            <div class="placeholder-container">
+                <h2>待定板块</h2>
+                <p>敬请期待...</p>
+                <div class="placeholder-back-btn" id="todoBackBtn">⟵ 返回目录</div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+    // ===== 开场视频控制 =====
+    (function() {
+        const videoContainer = document.getElementById('videoContainer');
+        const openingVideo = document.getElementById('openingVideo');
+        const skipBtn = document.getElementById('skipVideo');
+        const videoLoading = document.getElementById('videoLoading');
+
+        // 视频结束后的处理函数
+        function onVideoEnd() {
+            console.log('视频播放结束');
+            // 确保加载提示被隐藏
+            if (videoLoading) {
+                videoLoading.style.display = 'none';
+            }
+            // 淡出效果
+            if (videoContainer) {
+                videoContainer.style.transition = 'opacity 0.8s ease';
+                videoContainer.style.opacity = '0';
+                setTimeout(() => {
+                    videoContainer.style.display = 'none';
+                    videoContainer.style.visibility = 'hidden';
+                    // 恢复主页面滚动
+                    document.body.style.overflow = 'auto';
+                    // 触发页面可见性，确保主页面显示
+                    const page1 = document.getElementById('page1');
+                    if (page1) {
+                        page1.style.visibility = 'visible';
+                        page1.style.opacity = '1';
+                        page1.style.pointerEvents = 'auto';
+                    }
+                }, 800);
+            } else {
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        // 跳过视频的处理函数
+        function skipVideo() {
+            console.log('跳过视频被点击');
+            // 确保加载提示被隐藏
+            if (videoLoading) {
+                videoLoading.style.display = 'none';
+            }
+            // 停止视频播放
+            if (openingVideo) {
+                openingVideo.pause();
+                openingVideo.currentTime = 0;
+            }
+            // 淡出效果
+            if (videoContainer) {
+                videoContainer.style.transition = 'opacity 0.5s ease';
+                videoContainer.style.opacity = '0';
+                setTimeout(() => {
+                    videoContainer.style.display = 'none';
+                    videoContainer.style.visibility = 'hidden';
+                    document.body.style.overflow = 'auto';
+                    const page1 = document.getElementById('page1');
+                    if (page1) {
+                        page1.style.visibility = 'visible';
+                        page1.style.opacity = '1';
+                        page1.style.pointerEvents = 'auto';
+                    }
+                }, 500);
+            } else {
+                videoContainer.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        // 如果视频元素不存在，直接返回
+        if (!videoContainer || !openingVideo) {
+            console.error('视频容器或视频元素不存在!');
+            return;
+        }
+
+        // 先确保主页面初始状态正确
+        const page1 = document.getElementById('page1');
+        if (page1) {
+            page1.style.visibility = 'visible';
+            page1.style.opacity = '1';
+            page1.style.pointerEvents = 'auto';
+        }
+
+        // 视频加载完成后的处理
+        openingVideo.addEventListener('loadeddata', function() {
+            console.log('视频加载完成');
+            if (videoLoading) {
+                videoLoading.style.display = 'none';
+            }
+        });
+
+        // 视频播放结束后的处理
+        openingVideo.addEventListener('ended', onVideoEnd);
+
+        // 视频播放错误处理
+        openingVideo.addEventListener('error', function(e) {
+            console.error('视频播放错误:', e);
+            // 出错时直接跳过视频
+            skipVideo();
+        });
+
+        // 跳过按钮点击事件 - 使用简单的方式绑定
+        if (skipBtn) {
+            skipBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('跳过按钮被点击');
+                skipVideo();
+            });
+
+            // 添加触摸支持
+            skipBtn.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                skipVideo();
+            });
+        } else {
+            console.error('跳过按钮未找到!');
+        }
+
+        // 确保视频可以自动播放
+        const playPromise = openingVideo.play();
+
+        if (playPromise !== undefined) {
+            playPromise.then(() => {
+                console.log('视频自动播放成功');
+                if (videoLoading) videoLoading.style.display = 'none';
+            }).catch(error => {
+                console.log('自动播放被阻止，等待用户交互');
+                // 如果自动播放失败，显示播放按钮或等待用户点击
+                if (videoLoading) {
+                    videoLoading.innerHTML = '点击屏幕播放开场视频';
+                    videoLoading.style.cursor = 'pointer';
+                    videoLoading.style.display = 'flex';
+                    const playOnClick = function() {
+                        openingVideo.play();
+                        videoLoading.style.display = 'none';
+                        document.removeEventListener('click', playOnClick);
+                        videoContainer.removeEventListener('click', playOnClick);
+                    };
+                    document.addEventListener('click', playOnClick);
+                    videoContainer.addEventListener('click', playOnClick);
+                }
+            });
+        }
+
+        // 3 秒后如果视频还没加载好，隐藏加载提示（防止一直显示）
+        setTimeout(() => {
+            if (videoLoading && videoLoading.style.display !== 'none') {
+                videoLoading.style.display = 'none';
+            }
+        }, 3000);
+    })();
+    (function() {
+        const page1 = document.getElementById('page1');
+        const pageOverlay = document.getElementById('page2');
+        const backBtn = document.getElementById('backHomeBtn');
+
+        // 背景音乐控制
+        function initBackgroundMusic() {
+            const music = document.getElementById('bgMusic');
+            if (music) {
+                // 尝试自动播放
+                music.volume = 0.5;  // 设置音量 0-1
+
+                // 浏览器可能阻止自动播放，需要用户交互后播放
+                const playPromise = music.play();
+
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.log('自动播放被阻止，等待用户交互');
+                        // 当用户第一次点击页面时播放音乐
+                        document.addEventListener('click', function playOnClick() {
+                            music.play();
+                            document.removeEventListener('click', playOnClick);
+                        }, { once: true });
+                    });
+                }
+            }
+        }
+
+        // 在页面加载完成后调用
+        window.addEventListener('load', initBackgroundMusic);
+
+        // 音乐控制
+        function setupMusicControl() {
+            const music = document.getElementById('bgMusic');
+            const toggle = document.getElementById('musicToggle');
+            if (!music || !toggle) return;
+
+            let isPlaying = true;  // 修改：跟踪音乐播放状态
+
+            toggle.addEventListener('click', function() {
+                if (!isPlaying) {
+                    // 播放音乐
+                    music.play().catch(e => console.log('播放失败:', e));
+                    toggle.classList.remove('muted');
+                    toggle.querySelector('.music-icon').textContent = '🔊';
+                    isPlaying = true;
+                } else {
+                    // 暂停音乐
+                    music.pause();
+                    toggle.classList.add('muted');
+                    toggle.querySelector('.music-icon').textContent = '🔇';
+                    isPlaying = false;
+                }
+            });
+        }
+
+        // 在初始化背景音乐后调用
+        setupMusicControl();
+
+        // ===== 点击音效 =====
+        const clickSound = document.getElementById('clickSound');
+        const flipSound = document.getElementById('flipSound');
+
+        // 播放按键音效函数
+        function playClickSound() {
+            if (clickSound) {
+                console.log('播放按键音效...');
+                clickSound.currentTime = 0; // 从头开始播放
+                clickSound.play().catch(e => console.error('按键音效播放失败:', e));
+            } else {
+                console.warn('clickSound 元素不存在');
+            }
+        }
+
+        // 播放翻页音效函数
+        function playPageFlipSound() {
+            if (flipSound) {
+                console.log('播放翻页音效...');
+                flipSound.currentTime = 0; // 从头开始播放
+                flipSound.play().catch(e => console.error('翻页音效播放失败:', e));
+            } else {
+                console.warn('flipSound 元素不存在');
+            }
+        }
+
+        // 导出 playClickSound 和 playPageFlipSound 函数供其他脚本使用
+        window.playClickSound = playClickSound;
+        window.playPageFlipSound = playPageFlipSound;
+
+        // 多个按钮
+        const exploreBtns = {
+            btn1: document.getElementById('exploreBtn1'),
+            btn2: document.getElementById('exploreBtn2'),
+            btn3: document.getElementById('exploreBtn3'),
+            btn4: document.getElementById('exploreBtn4')
+        };
+
+        // 部位数据
+        const sections = {
+            1: {
+                title: '烽火台',
+                subtitle: '传递军情 · 预警敌情',
+                desc: '古时用于点燃烟火传递重要消息的高台，是古代重要军事防御设施，遇有敌情发生时，白天施烟，夜间点火，台台相连传递消息。烽火台之间距离一般约为十里，通常选择易于相互瞭望的高岗，丘阜之上建立，独立于城墙墙体。',
+                mainImage: 'images/烽火台整体.jpg',     // 整体图
+                secondaryImage: 'images/烽火台拆解.jpg'  // 拆解图
+            },
+            2: {
+                title: '敌楼',
+                subtitle: '驻兵防守 · 储藏物资',
+                desc: '敌台是古代城墙向外凸出的军事防御建筑，亦称墩台、墙台或马面，主要用于三面阻击敌人。敌台是守戍长城全线的主要战斗工程设施，分实心敌台和空心敌台两种，实心敌台亦即通常所说的“马面”。建在城墙敌台上的城楼则称为敌楼。',
+                mainImage: 'images/敌楼整体.jpg',
+                secondaryImage: 'images/敌楼拆解.jpg'
+            },
+            3: {
+                title: '关城',
+                subtitle: '咽喉要道 · 商贸关卡',
+                desc: '关城是中国古代长城防御体系的核心据点，多建于险要地势，具有以少御多的战略作用。关隘不仅是军事防御据点，还承担着商贸稽查、民族往来管控的职能，是中原与西域、北方游牧民族交流的门户。',
+                image: 'images/关城.jpg'
+            },
+            4: {
+                title: '城墙',
+                subtitle: '蜿蜒万里 · 坚固屏障',
+                desc: '城墙由基座，墙体，顶部三大部分构成。基座采用条石或青石砌筑，深埋地下确保墙体稳固，可抵御地基沉降与地震。墙体由外檐墙和内檐墙形成双层结构，中间填充泥土和碎石，经反复夯实后异常坚固，能承受重型攻城器械的猛烈冲击。顶部铺设大型方砖，每块重达15公斤，可供五马并骑，便于士兵快速调动和物资运输。',
+                image: 'images/城墙.jpg'
+            }
+        };
+
+        // 敌台交互点数据
+        const enemyTowerPoints = {
+            main: {
+                loucao: { name: '楼橹', desc: '多数敌台台顶中央筑有楼橹，供守城士兵遮风避雨。', position: { top: '20%', left: '35%' } },
+                dingyan: { name: '顶檐', desc: '敌台顶部的屋檐结构，起保护作用', position: { top: '29%', left: '50%' } },
+                duoqiang: { name: '垛墙垛口', desc: '垛墙是设置在马道外侧，上半部分开垛口，下半部分砌射口或礌石口；垛口是垛墙上部呈凹凸形的短墙，可用于瞭望，也可用于攻击。', position: { top: '18%', left: '20%' } },
+                shuizui: { name: '水嘴', desc: '排水设施，防止雨水侵蚀墙体', position: { top: '67%', left: '40%' } },
+                jiantong: { name: '箭窗', desc: '敌楼墙壁上为射箭而留的窗孔，便于隐匿射击。', position: { top: '48%', left: '22%' } },
+                shitaiji: { name: '石台基', desc: '敌台的基石部分，起稳固作用', position: { top: '73%', left: '25%' } }
+            },
+            secondary: {
+                loucao: { name: '楼橹', desc: '敌台上部的结构，用于遮蔽', position: { top: '12%', left: '56%' } },
+                duoqiang: { name: '垛墙垛口', desc: '垛墙是设置在马道外侧，上半部分开垛口，下半部分砌射口或礌石口；垛口是垛墙上部呈凹凸形的短墙，可用于瞭望，也可用于攻击。', position: { top: '31%', left: '35%' } },
+                shekou: { name: '射口', desc: '城墙上的射击孔，用于向外射箭', position: { top: '35%', left: '64%' } },
+                gongjuan: { name: '拱券门', desc: '长城内侧利用砖块之间的侧压力建造的拱券结构，非常坚固，赵州桥就是这样的结构。', position: { top: '53%', left: '62%' } },
+                loutikou: { name: '楼梯口', desc: '敌台中间设置的入口，可搭梯子上下‌。', position: { top: '35%', left: '49%' } },
+                tonggong: { name: '筒拱', desc: '尺寸较长的拱券结构，可以形成很大的室内空间，供士兵驻守和存放物资。', position: { top: '48%', left: '38%' } }
+            }
+        };
+
+        const beaconTowerPoints = {
+            main: {  // 整体图点位
+                base: { name: '基座', desc: '夯土或石砌基础，稳固坚实。', position: { top: '70%', left: '45%' } },
+                body: { name: '台身', desc: '主体结构，高约5-10米。', position: { top: '43%', left: '42%' } },
+                top: { name: '台顶', desc: '点火平台，有矮墙防护。', position: { top: '24%', left: '50%' } },
+                ladder: { name: '攀爬梯', desc: '通往台顶的木梯或石阶。', position: { top: '59%', left: '60%' } }
+            },
+            secondary: {  // 拆解图点位
+                fengjia: { name: '烽架', desc: '包含烽竿、横木、烽索、滑轮等。', position: { top: '30%', left: '45%' } },
+                wanglou: { name: '望楼', desc: '烽火台内部用于瞭望的楼式结构。', position: { top: '46%', left: '50%' } },
+                wuyuan: { name: '坞院', desc: '烽火台下用于存放杂物和生活的院式平台。', position: { top: '75%', left: '38%' } },
+                yancong: { name: '烟囱', desc: '烽火台旁设置的管道结构。', position: { top: '55%', left: '55%' } },
+                body: { name: '烽台', desc: '主体结构，高约5-10米。', position: { top: '55%', left: '48%' } },
+            }
+        };
+
+        // 关城交互点数据（单图）
+        const passTowerPoints = {
+            gate: { name: '城门', desc: '核心入口，有千斤闸防护。', position: { top: '58%', left: '7%' } },
+            tower: { name: '城楼', desc: '正前方瞭望和指挥的楼阁。', position: { top: '50%', left: '15%' } },
+            barbican: { name: '瓮城', desc: '诱敌深入的月城。', position: { top: '24%', left: '43%' } },
+            wall: { name: '城墙', desc: '连接城门的防御墙。', position: { top: '62%', left: '21%' } },
+            moat: { name: '城壕', desc: '城外围绕的壕沟，增加攻城难度', position: { top: '80%', left: '46%' } },
+            jiaolou: { name: '角楼', desc: '关城四角的瞭望楼，用于观察四周情形。', position: { top: '56%', left: '74%' } },
+            dilou: { name: '敌楼', desc: '指挥和作战的平台。', position: { top: '43%', left: '88%' } },
+            lianbingchang: { name: '练兵场', desc: '日常排练士兵作战的空旷场地。', position: { top: '32%', left: '75%' } },
+            jiangjunfu: { name: '将军府', desc: '驻守长城的高级将领的住所，以及军务处理。', position: { top: '18%', left: '52%' } },
+        };
+
+        // 城墙交互点数据（单图）
+        const wallPoints = {
+            parapet: { name: '垛墙', desc: '齿状矮墙，掩护士兵。', position: { top: '30%', left: '40%' } },
+            crenel: { name: '垛口', desc: '射箭和瞭望的缺口。', position: { top: '25%', left: '43%' } },
+            walkway: { name: '马道', desc: '顶部通道，可供五马并骑。', position: { top: '45%', left: '42%' } },
+            drain: { name: '排水槽', desc: '防止雨水积聚的设施。', position: { top: '35%', left: '57%' } },
+            loulu: { name: '楼橹（望亭）', desc: '敌台上的楼房，可用于存放物品和居住。', position: { top: '7%', left: '75%' } },
+            gongquanshi: { name: '拱券石', desc: '石头堆砌成的拱形门，便于出入。', position: { top: '11%', left: '71%' } },
+            chuangtaishi: { name: '窗台石', desc: '在建筑墙面部位空出的窗型口。', position: { top: '13%', left: '66%' } },
+            paishuikou: { name: '排水口', desc: '墙边用于排出积水的空缺部位。', position: { top: '30%', left: '45%' } },
+        };
+
+        console.log('长城交互页面已加载。点击不同按钮了解不同部位。');
+
+        // 当前激活的交互点
+        let activePoint = null;
+
+        // 双图切换状态
+        let isSwapped = false;
+
+         // 显示部件信息
+        function showPartInfo(element, pointData) {
+            const container = document.querySelector('.dual-image-container');
+
+            document.querySelectorAll('.interact-point').forEach(p => {
+                p.classList.remove('active');
+            });
+
+            element.classList.add('active');
+
+            const oldInfoBox = container.querySelector('.info-box');
+            if (oldInfoBox) oldInfoBox.remove();
+
+            const infoBox = document.createElement('div');
+            infoBox.className = 'info-box';
+
+            const rect = element.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+
+            infoBox.style.left = (rect.left - containerRect.left + 30) + 'px';
+            infoBox.style.top = (rect.top - containerRect.top - 80) + 'px';
+
+            infoBox.innerHTML = `
+                <h4>${pointData.name}</h4>
+                <p>${pointData.desc}</p>
+            `;
+
+            container.appendChild(infoBox);
+
+            activePoint = pointData;
+        }
+
+         // 显示普通图片的信息框
+        function showNormalPointInfo(element, pointData) {
+            const container = document.querySelector('.detail-container');
+
+            document.querySelectorAll('.interact-point').forEach(p => {
+                p.classList.remove('active');
+            });
+
+            element.classList.add('active');
+
+            const oldInfoBox = container.querySelector('.info-box');
+            if (oldInfoBox) oldInfoBox.remove();
+
+            const infoBox = document.createElement('div');
+            infoBox.className = 'info-box';
+
+            const rect = element.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+
+            let left = rect.left - containerRect.left + 30;
+            let top = rect.top - containerRect.top - 120;
+
+            if (left < 20) left = 20;
+            if (left + 320 > containerRect.width) left = containerRect.width - 340;
+            if (top < 20) top = rect.top - containerRect.top + 30;
+
+            infoBox.style.left = left + 'px';
+            infoBox.style.top = top + 'px';
+
+            infoBox.innerHTML = `
+                <h4>${pointData.name}</h4>
+                <p>${pointData.desc}</p>
+            `;
+
+            container.appendChild(infoBox);
+        }
+
+        // 重置交互点状态
+        function resetPoints() {
+            // 清除所有激活状态
+            document.querySelectorAll('.interact-point').forEach(p => {
+                p.classList.remove('active');
+            });
+
+            // 移除两个容器中的信息框
+            const dualContainer = document.getElementById('dualImageContainer');
+            const detailContainer = document.querySelector('.detail-container');
+
+            if (dualContainer) {
+                const infoBox = dualContainer.querySelector('.info-box');
+                if (infoBox) infoBox.remove();
+            }
+
+            if (detailContainer) {
+                const infoBox = detailContainer.querySelector('.info-box');
+                if (infoBox) infoBox.remove();
+            }
+
+            activePoint = null;
+        }
+
+        // 创建烽火台交互点
+        function createBeaconPoints(imageType) {
+            const container = document.getElementById('dualImageContainer');
+            if (!container) return;
+
+            // 清除当前容器的所有点位
+            const oldPoints = container.querySelectorAll('.interact-point');
+            oldPoints.forEach(p => p.remove());
+
+            const points = beaconTowerPoints[imageType];
+            if (!points) return;
+
+            Object.keys(points).forEach(key => {
+                const point = points[key];
+                const pointDiv = document.createElement('div');
+                pointDiv.className = 'interact-point';
+                pointDiv.setAttribute('data-part', key);
+                pointDiv.setAttribute('data-name', point.name);
+                pointDiv.setAttribute('data-desc', point.desc);
+                pointDiv.style.top = point.position.top;
+                pointDiv.style.left = point.position.left;
+
+                pointDiv.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showPartInfo(this, point);
+                });
+
+                container.appendChild(pointDiv);
+            });
+        }
+
+        // 创建敌楼交互点（双图专用）
+        function createEnemyPoints(imageType) {
+            const container = document.getElementById('dualImageContainer');
+            if (!container) return;
+
+            // 先清除当前容器的所有点位
+            const oldPoints = container.querySelectorAll('.interact-point');
+            oldPoints.forEach(p => p.remove());
+
+            const points = enemyTowerPoints[imageType];
+            if (!points) return;
+
+            Object.keys(points).forEach(key => {
+                const point = points[key];
+                const pointDiv = document.createElement('div');
+                pointDiv.className = 'interact-point';
+                pointDiv.setAttribute('data-part', key);
+                pointDiv.setAttribute('data-name', point.name);
+                pointDiv.setAttribute('data-desc', point.desc);
+                pointDiv.style.top = point.position.top;
+                pointDiv.style.left = point.position.left;
+
+                pointDiv.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showPartInfo(this, point);
+                });
+
+                container.appendChild(pointDiv);
+            });
+        }
+
+        // 为普通图片创建交互点
+        function createNormalPoints(type) {
+            const container = document.querySelector('.detail-container');
+            if (!container) return;
+
+            // 清除当前容器的所有点位
+            const oldPoints = container.querySelectorAll('.interact-point');
+            oldPoints.forEach(p => p.remove());
+
+            // 清除信息框
+            const oldInfoBox = container.querySelector('.info-box');
+            if (oldInfoBox) oldInfoBox.remove();
+
+            let points;
+            switch(type) {
+                case 'pass':
+                    points = passTowerPoints;
+                    break;
+                case 'wall':
+                    points = wallPoints;
+                    break;
+                default:
+                    return;
+            }
+
+             // 获取图片容器（新的单图容器）
+            const imageContainer = document.querySelector('.single-image-container');
+            if (!imageContainer) return;
+
+            // 获取图片容器的位置信息
+            const containerRect = container.getBoundingClientRect();
+            const imageRect = imageContainer.getBoundingClientRect();
+
+            // 计算图片在容器中的相对位置
+            const imageOffsetLeft = imageRect.left - containerRect.left;
+            const imageOffsetTop = imageRect.top - containerRect.top;
+            const imageWidth = imageRect.width;
+            const imageHeight = imageRect.height;
+
+            Object.keys(points).forEach(key => {
+                const point = points[key];
+                const pointDiv = document.createElement('div');
+                pointDiv.className = 'interact-point';
+                pointDiv.setAttribute('data-name', point.name);
+                pointDiv.setAttribute('data-desc', point.desc);
+
+                // 将百分比位置转换为相对于 detail-container 的绝对位置
+                const topPercent = parseFloat(point.position.top) / 100;
+                const leftPercent = parseFloat(point.position.left) / 100;
+
+                // 计算在图片内的实际像素位置
+                const pointTopInImage = topPercent * imageHeight;
+                const pointLeftInImage = leftPercent * imageWidth;
+
+                // 转换为相对于 detail-container 的位置
+                pointDiv.style.top = (imageOffsetTop + pointTopInImage) + 'px';
+                pointDiv.style.left = (imageOffsetLeft + pointLeftInImage) + 'px';
+
+                pointDiv.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showNormalPointInfo(this, point);
+                });
+
+                container.appendChild(pointDiv);
+            });
+        }
+
+        // 双图切换
+        function setupDualImageToggle() {
+            const container = document.getElementById('dualImageContainer');
+            const mainImage = document.getElementById('mainImage');
+            const secondaryImage = document.getElementById('secondaryImage');
+
+            if (!container || !mainImage || !secondaryImage) return;
+
+            container.addEventListener('click', function(e) {
+                if (e.target.classList.contains('interact-point')) {
+                    return;
+                }
+
+                e.stopPropagation();
+
+                // 清除当前容器的所有点位
+                const points = container.querySelectorAll('.interact-point');
+                points.forEach(p => p.remove());
+                resetPoints();
+
+                // 根据当前部位和状态创建对应点位
+                const currentSection = document.getElementById('currentSection').textContent;
+
+                if (!isSwapped) {
+                    mainImage.classList.add('swapped');
+                    secondaryImage.classList.add('swapped');
+
+                    if (currentSection.includes('烽火台')) {
+                        createBeaconPoints('secondary');
+                    } else if (currentSection.includes('敌楼')) {
+                        createEnemyPoints('secondary');
+                    }
+                } else {
+                    mainImage.classList.remove('swapped');
+                    secondaryImage.classList.remove('swapped');
+
+                    if (currentSection.includes('烽火台')) {
+                        createBeaconPoints('main');
+                    } else if (currentSection.includes('敌楼')) {
+                        createEnemyPoints('main');
+                    }
+                }
+
+                isSwapped = !isSwapped;
+            });
+        }
+        function showSectionOverlay(sectionId) {
+            console.log('按钮被点击，部位:', sectionId);
+            console.log('图片路径:', sections[sectionId].mainImage);
+
+            const section = sections[sectionId];
+            if (!section) return;
+            const dualContainer = document.getElementById('dualImageContainer');
+            const singleImageContainer = document.querySelector('.single-image-container');
+            const imageContent = document.querySelector('.image-content');
+            const mainImage = document.getElementById('mainImage');
+            const secondaryImage = document.getElementById('secondaryImage');
+            const detailContainer = document.querySelector('.detail-container');
+
+            // 先隐藏两个容器
+            if (dualContainer) dualContainer.style.display = 'none';
+            if (singleImageContainer) singleImageContainer.style.display = 'none';
+
+            // 彻底清除所有容器的点位
+            if (dualContainer) {
+                const dualPoints = dualContainer.querySelectorAll('.interact-point');
+                dualPoints.forEach(p => p.remove());
+            }
+
+            if (detailContainer) {
+                const detailPoints = detailContainer.querySelectorAll('.interact-point');
+                detailPoints.forEach(p => p.remove());
+            }
+
+            // 清除信息框
+            const oldInfoBox = document.querySelector('.info-box');
+            if (oldInfoBox) oldInfoBox.remove();
+
+            // 重置激活状态
+            document.querySelectorAll('.interact-point').forEach(p => {
+                p.classList.remove('active');
+            });
+
+            // 重置切换状态
+            isSwapped = false;
+            if (mainImage && secondaryImage) {
+                mainImage.classList.remove('swapped', 'dimmed');
+                secondaryImage.classList.remove('swapped', 'dimmed');
+            }
+
+            // 更新标题和描述
+            document.getElementById('currentSection').textContent = section.title;
+            document.getElementById('sectionTitle').textContent = section.title;
+            document.getElementById('sectionSubtitle').textContent = section.subtitle;
+            document.getElementById('sectionDesc').textContent = section.desc;
+
+            // 特殊处理双图部位（烽火台和敌楼）
+            if (sectionId == 1 || sectionId == 2) {
+                if (dualContainer) dualContainer.style.display = 'block';
+
+                // 设置图片
+                mainImage.style.backgroundImage = `url('${section.mainImage || section.image}')`;
+                secondaryImage.style.backgroundImage = `url('${section.secondaryImage || section.image}')`;
+
+                // 设置标签
+                if (sectionId == 1) {
+                    const mainLabel = document.getElementById('mainImageLabel');
+                    const secondaryLabel = document.getElementById('secondaryImageLabel');
+                    if (mainLabel) mainLabel.textContent = '烽火台整体';
+                    if (secondaryLabel) secondaryLabel.textContent = '烽火台拆解';
+                } else {
+                    const mainLabel = document.getElementById('mainImageLabel');
+                    const secondaryLabel = document.getElementById('secondaryImageLabel');
+                    if (mainLabel) mainLabel.textContent = '敌楼整体';
+                    if (secondaryLabel) secondaryLabel.textContent = '敌楼拆解';
+                }
+
+                mainImage.classList.remove('swapped');
+                secondaryImage.classList.remove('swapped');
+                isSwapped = false;
+
+                // 清除所有点位
+                const points = dualContainer.querySelectorAll('.interact-point');
+                points.forEach(p => p.remove());
+                resetPoints();
+
+                // 创建对应部位的点位
+                setTimeout(() => {
+                    if (sectionId == 1) {
+                        createBeaconPoints('main');
+                    } else {
+                        createEnemyPoints('main');
+                    }
+                }, 500);
+            }
+            else {
+                // 其他部位保持单图（关城、城墙）
+                if (singleImageContainer) {
+                    singleImageContainer.style.display = 'block';
+                    // 直接设置容器的背景图，而不是 imageContent
+                    singleImageContainer.style.backgroundImage = `url('${section.image}')`;
+                    singleImageContainer.style.backgroundSize = 'contain';
+                    singleImageContainer.style.backgroundPosition = 'center';
+                    singleImageContainer.style.backgroundRepeat = 'no-repeat';
+                    console.log('设置单图图片:', section.image);
+                }
+
+                if (dualContainer) dualContainer.style.display = 'none';
+
+                // 再次清除点位确保干净
+                if (detailContainer) {
+                    const detailPoints = detailContainer.querySelectorAll('.interact-point');
+                    detailPoints.forEach(p => p.remove());
+                }
+
+                resetPoints();
+
+                // 为其他部位添加小黄点
+                setTimeout(() => {
+                    if (sectionId == 3) {  // 关城
+                        createNormalPoints('pass');
+                    } else if (sectionId == 4) {  // 城墙
+                        createNormalPoints('wall');
+                    }
+                }, 500);
+            }
+
+            // 显示浮层
+            if (page1 && pageOverlay) {
+                pageOverlay.classList.remove('hidden');
+                page1.style.overflow = 'hidden';
+
+                // 触发动画
+                const animatedElements = [
+                    document.getElementById('currentSection'),
+                    singleImageContainer,
+                    dualContainer,
+                    document.getElementById('sectionTitle'),
+                    document.getElementById('sectionSubtitle'),
+                    document.getElementById('sectionDesc')
+                ];
+
+                animatedElements.forEach(el => {
+                    if (el && el.style) {
+                        el.style.animation = 'none';
+                        el.offsetHeight;
+                        if (el === singleImageContainer || el === dualContainer) {
+                            el.style.animation = 'smokeConverge 1.2s ease-out';
+                        } else {
+                            el.style.animation = 'smokeText 1s ease-out';
+                        }
+                    }
+                });
+            }
+        }
+
+
+
+
+        // 隐藏浮层
+        function hideDetailOverlay() {
+            if (page1 && pageOverlay) {
+                pageOverlay.classList.add('hidden');
+                page1.style.overflow = 'auto';
+            }
+        }
+
+        setupDualImageToggle();
+
+        // 绑定按钮事件
+        if (exploreBtns.btn1) {
+            exploreBtns.btn1.addEventListener('click', function() {
+                playClickSound();  // 添加音效
+                showSectionOverlay(1);
+            });
+        }
+
+        if (exploreBtns.btn2) {
+            exploreBtns.btn2.addEventListener('click', function() {
+                playClickSound();  // 添加音效
+                showSectionOverlay(2);
+            });
+        }
+
+        if (exploreBtns.btn3) {
+            exploreBtns.btn3.addEventListener('click', function() {
+                playClickSound();  // 添加音效
+                showSectionOverlay(3);
+            });
+        }
+
+        if (exploreBtns.btn4) {
+            exploreBtns.btn4.addEventListener('click', function() {
+                playClickSound();  // 添加音效
+                showSectionOverlay(4);
+            });
+        }
+
+        // 返回按钮
+        if (backBtn) {
+            backBtn.addEventListener('click', function() {
+                playClickSound();  // 添加音效
+                hideDetailOverlay();
+            });
+        }
+
+        // 点击遮罩层关闭
+        if (pageOverlay) {
+            pageOverlay.addEventListener('click', function(e) {
+                if (e.target === pageOverlay || e.target.classList.contains('overlay-bg')) {
+                    hideDetailOverlay();
+                }
+            });
+        }
+
+        // ESC键返回
+        window.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && pageOverlay && !pageOverlay.classList.contains('hidden')) {
+                hideDetailOverlay();
+            }
+        });
+
+        // ===== 目录浮层控制 =====
+        const directoryOverlay = document.getElementById('directoryOverlay');
+        const directoryEntryBtn = document.getElementById('directoryEntryBtn');
+        const directoryBackBtn = document.getElementById('directoryBackBtn');
+        const directoryCloseBtn = document.getElementById('directoryCloseBtn');
+
+        // ===== 填诗词游戏 =====
+        const poetryGameBtn = document.getElementById('poetryGameBtn');
+        const poetryGameOverlay = document.getElementById('poetryGameOverlay');
+        const exitGameBtn = document.getElementById('exitGameBtn');
+        const poemTitle = document.getElementById('poemTitle');
+        const poemAuthor = document.getElementById('poemAuthor');
+        const poemContent = document.getElementById('poemContent');
+        const optionsArea = document.getElementById('optionsArea');
+        const resultMessage = document.getElementById('resultMessage');
+        const currentPoemSpan = document.getElementById('currentPoem');
+        const totalPoemsSpan = document.getElementById('totalPoems');
+
+        // 诗词数据（5首关于长城的诗）- 词组排序版
+        const poems = [
+            {
+                title: '《出塞》',
+                author: '王昌龄',
+                fullText: '秦时明月汉时关，万里长征人未还。但使龙城飞将在，不教胡马度阴山。',
+                missingLine: '但使龙城飞将在，不教胡马度阴山。',
+                words: ['但使', '龙城', '飞将', '在', '不教', '胡马', '度', '阴山']
+            },
+            {
+                title: '《凉州词》',
+                author: '王之涣',
+                fullText: '黄河远上白云间，一片孤城万仞山。羌笛何须怨杨柳，春风不度玉门关。',
+                missingLine: '羌笛何须怨杨柳，春风不度玉门关。',
+                words: ['羌笛', '何须', '怨', '杨柳', '春风', '不度', '玉门关']
+            },
+            {
+                title: '《从军行》',
+                author: '王昌龄',
+                fullText: '青海长云暗雪山，孤城遥望玉门关。黄沙百战穿金甲，不破楼兰终不还。',
+                missingLine: '黄沙百战穿金甲，不破楼兰终不还。',
+                words: ['黄沙', '百战', '穿', '金甲', '不破', '楼兰', '终不还']
+            },
+            {
+                title: '《塞上听吹笛》',
+                author: '高适',
+                fullText: '雪净胡天牧马还，月明羌笛戍楼间。借问梅花何处落，风吹一夜满关山。',
+                missingLine: '借问梅花何处落，风吹一夜满关山。',
+                words: ['借问', '梅花', '何处', '落', '风吹', '一夜', '满', '关山']
+            },
+            {
+                title: '《长城》',
+                author: '汪遵',
+                fullText: '秦筑长城比铁牢，蕃戎不敢过临洮。虽然万里连云际，争及尧阶三尺高。',
+                missingLine: '虽然万里连云际，争及尧阶三尺高。',
+                words: ['虽然', '万里', '连云', '际', '争及', '尧阶', '三尺', '高']
+            }
+        ];
+
+        let currentPoemIndex = 0;
+        let selectedWords = [];
+        let remainingWords = [];
+        let correctLine = '';
+
+        // 显示游戏浮层
+        function showPoetryGame() {
+            if (page1 && poetryGameOverlay) {
+                hideAllOverlays();
+                poetryGameOverlay.classList.remove('hidden');
+                page1.style.overflow = 'hidden';
+                loadPoem(0);
+            }
+        }
+
+        // 隐藏游戏浮层
+        function hidePoetryGame() {
+            if (page1 && poetryGameOverlay) {
+                poetryGameOverlay.classList.add('hidden');
+                page1.style.overflow = 'auto';
+                resetGame();
+            }
+        }
+
+        // 重置游戏
+        function resetGame() {
+            currentPoemIndex = 0;
+            selectedWords = [];
+            remainingWords = [];
+            correctLine = '';
+            resultMessage.classList.add('hidden');
+        }
+
+        // 打乱数组顺序
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // 加载诗词
+        function loadPoem(index) {
+            const poem = poems[index];
+            poemTitle.textContent = poem.title;
+            poemAuthor.textContent = poem.author;
+            correctLine = poem.missingLine;
+
+            // 显示完整诗词和提示
+            const fullTextHtml = `
+                <div class="poem-full-text">${poem.fullText.replace(poem.missingLine, '<span style="color: #ffd700; font-weight: bold;">______</span>')}</div>
+                <div class="missing-line-hint">请按正确顺序点击下面的词组，拼出空缺的句子：</div>
+            `;
+
+            // 初始化词组
+            remainingWords = shuffleArray(poem.words);
+            selectedWords = [];
+
+            // 渲染界面
+            renderGame(fullTextHtml);
+
+            // 更新进度
+            currentPoemSpan.textContent = index + 1;
+            totalPoemsSpan.textContent = poems.length;
+
+            // 重置状态
+            resultMessage.classList.add('hidden');
+        }
+
+        // 渲染游戏界面
+        function renderGame(fullTextHtml) {
+            // 生成已选词组区域
+            const selectedHtml = selectedWords.map(word =>
+                `<span class="selected-word">${word}</span>`
+            ).join('');
+
+            // 生成剩余词组区域
+            const remainingHtml = remainingWords.map(word =>
+                `<span class="word-chip" onclick="handleWordClick('${word}')">${word}</span>`
+            ).join('');
+
+            // 组合HTML
+            poemContent.innerHTML = `
+                ${fullTextHtml}
+                <div class="selected-words" id="selectedWords">
+                    ${selectedHtml || '<span style="color: #888; font-style: italic;">点击下方词组开始拼句...</span>'}
+                </div>
+                <div class="word-container" id="wordContainer">
+                    ${remainingHtml}
+                </div>
+            `;
+
+            // 重新绑定事件（因为onclick在innerHTML中不会自动绑定）
+            document.querySelectorAll('.word-chip').forEach(chip => {
+                chip.addEventListener('click', function() {
+                    const word = this.textContent;
+                    handleWordClick(word);
+                });
+            });
+        }
+
+        // 处理词组点击
+        function handleWordClick(word) {
+            if (!remainingWords.includes(word)) return;
+
+            // 播放点击音效
+            playClickSound();
+
+            // 从剩余中移除，添加到已选
+            const index = remainingWords.indexOf(word);
+            remainingWords.splice(index, 1);
+            selectedWords.push(word);
+
+            // 重新渲染
+            const poem = poems[currentPoemIndex];
+            const fullTextHtml = `
+                <div class="poem-full-text">${poem.fullText.replace(poem.missingLine, '<span style="color: #ffd700; font-weight: bold;">______</span>')}</div>
+                <div class="missing-line-hint">请按正确顺序点击下面的词组，拼出空缺的句子：</div>
+            `;
+            renderGame(fullTextHtml);
+
+            // 检查是否已完成
+            if (selectedWords.length === poems[currentPoemIndex].words.length) {
+                checkAnswer();
+            }
+        }
+
+        // 检查答案
+        function checkAnswer() {
+            const constructedLine = selectedWords.join('');
+
+            // 移除所有标点符号和空格，只比较文字内容
+            const cleanConstructed = constructedLine.replace(/[，。、\s]/g, '');
+            const cleanCorrect = correctLine.replace(/[，。、\s]/g, '');
+
+            if (cleanConstructed === cleanCorrect) {
+                // 答对了
+                resultMessage.textContent = '✓ 完全正确！太棒了！';
+                resultMessage.className = 'result-message correct';
+                resultMessage.classList.remove('hidden');
+
+                // 禁用所有词组
+                document.querySelectorAll('.word-chip').forEach(chip => {
+                    chip.classList.add('disabled');
+                });
+
+                // 播放音效
+                playClickSound();
+
+                // 如果不是最后一首，2秒后自动加载下一题
+                if (currentPoemIndex < poems.length - 1) {
+                    setTimeout(() => {
+                        currentPoemIndex++;
+                        loadPoem(currentPoemIndex);
+                    }, 2000);
+                } else {
+                    // 如果是最后一首，显示完成提示
+                    setTimeout(() => {
+                        resultMessage.textContent = '🎉 恭喜你完成了所有诗词挑战！ 🎉';
+                        resultMessage.style.background = 'rgba(255, 215, 0, 0.3)';
+                        resultMessage.style.borderColor = '#ffd700';
+                    }, 500);
+                }
+            } else {
+                // 答错了 - 不清空已选词组，但允许重新尝试
+                resultMessage.textContent = '✗ 顺序不对，点击"重来"按钮重新尝试';
+                resultMessage.className = 'result-message wrong';
+                resultMessage.classList.remove('hidden');
+
+                // 播放音效
+                playClickSound();
+
+                // 注意：这里不重置任何状态，让玩家可以选择"重来"按钮重新开始
+            }
+        }
+
+        // 重置当前题目
+        function resetCurrentPoem() {
+            const poem = poems[currentPoemIndex];
+            remainingWords = shuffleArray(poem.words);
+            selectedWords = [];
+
+            const fullTextHtml = `
+                <div class="poem-full-text">${poem.fullText.replace(poem.missingLine, '<span style="color: #ffd700; font-weight: bold;">______</span>')}</div>
+                <div class="missing-line-hint">请按正确顺序点击下面的词组，拼出空缺的句子：</div>
+            `;
+            renderGame(fullTextHtml);
+            resultMessage.classList.add('hidden');
+
+            playClickSound();
+        }
+        // 获取重置按钮
+        const resetGameBtn = document.getElementById('resetGameBtn');
+
+        // 绑定重置按钮事件
+        if (resetGameBtn) {
+            resetGameBtn.addEventListener('click', function() {
+                playClickSound();
+                resetCurrentPoem();
+            });
+        }
+        // 绑定游戏按钮事件
+        if (poetryGameBtn) {
+            poetryGameBtn.addEventListener('click', function() {
+                playClickSound();
+                showPoetryGame();
+            });
+        }
+
+        // 绑定退出按钮事件
+        if (exitGameBtn) {
+            exitGameBtn.addEventListener('click', function() {
+                playClickSound();
+                hidePoetryGame();
+            });
+        }
+
+        // 将函数挂载到window对象上，以便onclick调用
+        window.handleWordClick = handleWordClick;
+        window.resetCurrentPoem = resetCurrentPoem;
+
+        // 其他板块浮层
+        const dynastyOverlay = document.getElementById('dynastyOverlay');
+        const jiayuOverlay = document.getElementById('jiayuOverlay');
+        const storyOverlay = document.getElementById('storyOverlay');
+        const todoOverlay = document.getElementById('todoOverlay');
+
+        // 朝代浮层内的元素
+        const dynastyCloseBtn = document.getElementById('dynastyCloseBtn');
+
+        // 返回按钮
+        const jiayuBackBtn = document.getElementById('jiayuBackBtn');
+        const storyBackBtn = document.getElementById('storyBackBtn');
+        const todoBackBtn = document.getElementById('todoBackBtn');
+
+        // 统一的隐藏所有浮层函数
+        function hideAllOverlays() {
+            const overlays = [
+                directoryOverlay,
+                dynastyOverlay,
+                jiayuOverlay,
+                storyOverlay,
+                todoOverlay,
+                poetryGameOverlay,
+                puzzleGameOverlay
+            ];
+            overlays.forEach(overlay => {
+                if (overlay) overlay.classList.add('hidden');
+            });
+        }
+
+        // 显示目录浮层
+        function showDirectoryOverlay() {
+            if (page1 && directoryOverlay) {
+                hideAllOverlays();
+                directoryOverlay.classList.remove('hidden');
+                page1.style.overflow = 'hidden';
+            }
+        }
+
+        // 显示指定浮层
+        function showOverlay(overlay) {
+            hideAllOverlays();
+            if (overlay) {
+                overlay.classList.remove('hidden');
+                page1.style.overflow = 'hidden';
+            }
+        }
+
+        // 返回目录
+        function backToDirectory() {
+            showDirectoryOverlay();
+        }
+
+        // 绑定目录入口按钮
+        if (directoryEntryBtn) {
+            directoryEntryBtn.addEventListener('click', function() {
+                playClickSound();
+                showDirectoryOverlay();
+            });
+        }
+
+        // 绑定目录关闭按钮事件
+        if (directoryCloseBtn) {
+            console.log('目录关闭按钮已找到:', directoryCloseBtn);
+            directoryCloseBtn.addEventListener('click', function() {
+                console.log('目录关闭按钮被点击');
+                playClickSound();
+                hideAllOverlays();
+                page1.style.overflow = 'auto';
+            });
+        } else {
+            console.error('目录关闭按钮未找到!');
+        }
+
+        // 绑定目录返回按钮
+        if (directoryBackBtn) {
+            directoryBackBtn.addEventListener('click', function() {
+                playClickSound();
+                hideAllOverlays();
+                page1.style.overflow = 'auto';
+            });
+        }
+
+        // 绑定三个目录按钮
+        document.querySelectorAll('.directory-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                playClickSound();
+                const section = this.getAttribute('data-section');
+
+                switch(section) {
+                    case 'dynasty':
+                        showOverlay(dynastyOverlay);
+                        break;
+                    case 'jiayu':
+                        // 调用 3D 模型查看器
+                        if (typeof window.showJiayuModel === 'function') {
+                            window.showJiayuModel();
+                        } else {
+                            showOverlay(jiayuOverlay);
+                        }
+                        break;
+                    case 'story':
+                        if (typeof window.showStoryOverlay === 'function') {
+                            window.showStoryOverlay(); // 调用新的 3D 图集
+                        } else {
+                            showOverlay(storyOverlay);
+                        }
+                        break;
+                }
+            });
+        });
+
+        // 绑定其他板块的返回按钮
+        if (jiayuBackBtn) {
+            jiayuBackBtn.addEventListener('click', function() {
+                playClickSound();
+                backToDirectory();
+            });
+        }
+        if (storyBackBtn) {
+            storyBackBtn.addEventListener('click', function() {
+                playClickSound();
+                backToDirectory();
+            });
+        }
+        if (todoBackBtn) {
+            todoBackBtn.addEventListener('click', function() {
+                playClickSound();
+                backToDirectory();
+            });
+        }
+
+        // 修改朝代浮层的关闭按钮行为
+        if (dynastyCloseBtn) {
+            dynastyCloseBtn.addEventListener('click', function() {
+                playClickSound();
+                backToDirectory();
+            });
+        }
+
+        // 修改点击遮罩层关闭的行为
+        const allOverlays = [directoryOverlay, dynastyOverlay, jiayuOverlay, storyOverlay, todoOverlay, poetryGameOverlay];
+        allOverlays.forEach(overlay => {
+            if (overlay) {
+                overlay.addEventListener('click', function(e) {
+                    if (e.target === overlay || e.target.classList.contains('overlay-bg')) {
+                        backToDirectory();
+                    }
+                });
+            }
+        });
+
+        // 朝代数据（可变内容）
+        const dynastyContents = {
+            spring: {
+                image: 'images/春秋战国.jpg',
+                text: '长城修筑的历史可上溯到西周时期，周王朝为了防御北方游牧民族俨狁的袭击，曾筑连续排列的城堡“列城”以作防御。到了春秋战国时期，列国为了争霸，互相防守，根据各自的防守需要在边境上修筑起长城，最早建筑的是公元前7世纪的“楚方城”，其后齐、韩、魏、赵、燕、秦、中山等大小诸侯国家都相继修筑了“诸侯互防长城”，用以自卫。'
+            },
+            qin: {
+                image: 'images/秦.jpg',
+                text: '秦始皇三十三年（公元前214年）遣大将蒙恬北逐匈奴，筑长城万余里，以防匈奴南进，史称秦长城。秦长城是在原先战国时期秦长城，赵长城，燕长城三国长城的基础上修建。讨论西起临洮(今甘肃岷县)、东至辽东(今辽宁省的东部和南部及吉林省的东南部地区)共筑万余里，故史称：“万里长城”。'
+            },
+            han: {
+                image: 'images/汉.jpg',
+                text: '汉王朝修建过一条西起甘肃敦煌西，东至朝鲜平壤南，长达1万多公里的‘外长城’。讨论是汉王朝修建的、比明长城还要长的“外长城”。它是一条以壕沟或利用自然地形作屏障，由烽燧、古堡、亭障等组成防御工事的“外长城”，在汉代书简中被称为“塞”。汉长城一般都是就地取材则用沙子和石子。或凿石垒墙，或取土夯筑;而在沙漠杂以芦草和柳枝层层叠压而成，并在外长城各枢纽建立要塞，驻扎装备弩机和长戟的骑兵巡逻。汉武帝在此筑城以屯田、养马，作为防御和进攻匈奴的基地。'
+            },
+            ming: {
+                image: 'images/明.jpg',
+                text: '明长城又称边墙。因为南北朝坞堡、五代弓箭社世侯都是反儒家的存在，所以明朝大多数时间内北民是没有与漠北部落实力相当的骑射组织，而平时长城的作用就突显出来。明长城的意义，就是对付百人小股流窜游骑，有长城，有二万烽火台，华北平原正常的生产生活才能维持。'
+            },
+            qing: {  // 将 modern 改为 qing
+                image: 'images/清.jpg',
+                text: '清朝也曾大规模修筑长城，且特点鲜明，与历代长城颇为不同。清长城主要修筑于清代中晚期，不同于以往防范北方游牧民族，其核心功能转为对内，用于镇压捻军等农民起义。在建筑布局上，它不再追求高山之巅的连绵不绝，而是因地制宜，凭借黄河天险，在重要渡口修筑高大的长墙与炮台，形成“前临大河，后依峻岭”的防御体系。山西、山东、河南等地至今仍保留着这段历史的痕迹。清长城的发现，将中国修筑长城的下限从明代末年推后至清同治年间，为长城学研究开辟了新领域。'
+            }
+        };
+
+        // 固定总文本框内容（朝代不变）
+        const totalText = '长城是中华民族的象征，是世界文化遗产。它蜿蜒万里，横亘千年，见证了中华文明的发展与变迁。我国境内各历史时期长城分布范围涉及北京、天津、河北、山西、内蒙古、辽宁、吉林、黑龙江、山东、河南、陕西、甘肃、青海、宁夏、新疆等共15个省（区、市）的404个县（市、区），文物本体包括长城墙体、壕堑/界壕、单体建筑、关堡、相关设施等各类遗存，总计43000余处（座/段），是世界现存规模最大的文化遗产。';
+
+        // ===== 历代长城交互功能 =====
+        // 获取朝代内容区域的元素
+        const dynastyContentArea = document.getElementById('dynastyContentArea');
+        const dynastyBtns = document.querySelectorAll('.dynasty-btn');
+        const variableImage = document.getElementById('variableImage')?.querySelector('img');
+        const variableText = document.getElementById('variableText')?.querySelector('.variable-text-content');
+
+        // 设置总文本框内容
+        const totalTextElement = document.querySelector('.total-text-content');
+        if (totalTextElement) {
+            totalTextElement.textContent = totalText;
+        }
+
+        // 显示朝代内容
+        function showDynastyContent(dynasty) {
+            const content = dynastyContents[dynasty];
+            if (!content) return;
+
+            // 更新可变图片和文字
+            if (variableImage) variableImage.src = content.image;
+            if (variableText) variableText.textContent = content.text;
+
+            // 显示内容区域，隐藏朝代按钮
+            if (dynastyContentArea) dynastyContentArea.classList.remove('hidden');
+        }
+
+        // 绑定朝代按钮
+        dynastyBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                playClickSound();  // 添加音效
+                const dynasty = this.getAttribute('data-dynasty');
+                showDynastyContent(dynasty);
+            });
+        });
+
+        // 导出 playClickSound 函数供其他脚本使用
+        window.playClickSound = playClickSound;
+    })();
+    // ===== 长城故事 - 3D旋转图集 =====
+    (function() {
+        // 故事图片数据
+        const storyImages = [
+            { src: 'images/孟姜女哭长城.jpg', title: '孟姜女哭长城' },
+            { src: 'images/定城砖.jpg', title: '定城砖的传说' },
+            { src: 'images/冰道运石.jpg', title: '冰道运石' },
+            { src: 'images/山羊驮砖.jpg', title: '山羊驮砖' },
+            { src: 'images/击石燕鸣.jpg', title: '击石燕鸣' },
+            { src: 'images/玄奘晾经石.jpg', title: '玄奘晾经石' }
+        ];
+
+        // 备用图片（如果真实图片不存在）- 使用横版图片
+        const fallbackImages = [
+            'https://picsum.photos/500/300?random=1',  // 改为横版比例 500x300
+            'https://picsum.photos/500/300?random=2',
+            'https://picsum.photos/500/300?random=3',
+            'https://picsum.photos/500/300?random=4',
+            'https://picsum.photos/500/300?random=5',
+            'https://picsum.photos/500/300?random=6'
+        ];
+
+        // 获取元素
+        const storyOverlay = document.getElementById('storyOverlay');
+        const storyCloseBtn = document.getElementById('storyCloseBtn');
+        const carouselStage = document.getElementById('carouselStage');
+        const carouselIndicators = document.getElementById('carouselIndicators');
+        const prevBtn = document.getElementById('carouselPrevBtn');
+        const nextBtn = document.getElementById('carouselNextBtn');
+
+        // 故事文本数据
+        const storyTexts = [
+            {
+                title: '孟姜女哭长城',
+                content: '秦朝时期，秦始皇征召百万民夫修筑长城。苏州书生范喜良为避徭役，逃入孟家花园，与孟姜女相识并结为夫妻。然而新婚仅三天，官兵闯入将范喜良抓走，送往北方修长城。\n\n孟姜女日夜思念丈夫，亲手缝制寒衣，历经千山万水北上寻夫。当她到达长城脚下时，却得知丈夫因劳累过度早已死去，尸骨被埋在城墙之下。孟姜女悲恸欲绝，在城下哭了三天三夜，哭声震天动地。忽然间，天昏地暗，一段长城轰然倒塌，露出了范喜良的尸骨。孟姜女抱骨投海而死。'
+            },
+            {
+                title: '定城砖的传说',
+                content: '明朝修建嘉峪关时，有一位技艺高超的工匠名叫易开占，他精通计算，经他设计的工程用料极为精准。监事官问他修关需要多少块砖，易开占经过精密计算后回答："需要九万九千九百九十九块。"\n\n竣工后，果然只剩下一块砖。监事官想借机刁难易开占，说这块砖是故意多报的，要处罚他。易开占不慌不忙地说："这块砖是定城砖，是上天所赐。如果把它搬走，城楼便会坍塌。"\n\n监事官半信半疑，但也不敢冒这个险，只好作罢。从此，这块砖就一直放在嘉峪关西瓮城门楼的后檐台上，六百多年来无人敢动。至今去嘉峪关游览，还能看到那块"定城砖"。'
+            },
+            {
+                title: '冰道运石',
+                content: '修建嘉峪关需要大量巨型石条，这些石料要从黑山深处开采运出。黑山山高路险，加上巨石重达数千斤，人拉马拉都难以移动，运输成了大难题。\n\n正值寒冬腊月，工匠们发现路面泼水后会结成光滑的冰面，东西放在上面轻轻一推就能滑行很远。有人提议：何不利用这个原理运输石条？\n\n工匠们连夜从山脚到工地挖了一条"冰道"，每天夜里往路上泼水，天亮后路面结成厚厚的冰层。他们将巨型石条放在冰道上，众人喊着号子一起推拉，巨石竟像小船一样滑行起来。就这样，数万斤的石条顺利运到了工地。'
+            },
+            {
+                title: '山羊驮砖',
+                content: '修建嘉峪关时，有一段城墙建在极其陡峭的山坡上，砖石无法通过人力或牲畜运送上去，工程一度停滞。工匠们日夜发愁，想不出解决办法。\n\n一天，一位牧羊老人赶着羊群路过工地，看到工匠们愁眉苦脸的样子。老人抬头看看陡峭的山坡，又看看自己的羊群——羊儿们正轻松地在山壁上攀爬吃草，如履平地。\n\n老人灵机一动，对工匠说："我的羊能爬山，何不让它们帮忙？"工匠们将信将疑，试着把青砖绑在羊背上，赶着羊群上山。果然，羊儿们沿着陡峭的山坡稳稳当当地把砖运到了山顶。'
+            },
+            {
+                title: '击石燕鸣',
+                content: '嘉峪关建成后，一对燕子从关内飞出去觅食。傍晚返回时，城门已经关闭。雄燕一头撞在城门上，当场死去。雌燕悲鸣不止，也用头撞击城门而死。\n\n此后，人们发现一个奇特的现象：凡是有人站在关门前用石块敲击城墙，或者双掌相击，就能听到"叽叽啾啾"的声音，仿佛燕子在鸣叫。当地人相信，那是这对燕子的魂魄不散，还在寻找彼此。\n\n后来，"击石燕鸣"成了当地一景。传说如果夫妻或情侣一起来击石，听到清晰的燕鸣声，就能白头偕老、永不分离。这是一种回音现象，但被赋予了凄美动人的爱情传说。嘉峪关关城至今保留着"击石燕鸣"的体验点。'
+            },
+            {
+                title: '玄奘晾经石',
+                content: '唐太宗贞观年间，玄奘法师西行取经，历经十七年带回佛经六百五十七部。传说他取经归来路过嘉峪关时，在关外的一条溪边休息。\n\n玄奘解开经卷查看，不料手一滑，部分经卷掉入溪水中。他急忙将经卷捞起，但经卷已经湿透。玄奘四处寻找可以晾晒经卷的地方，发现溪边有一块平坦的大青石。他将湿透的经卷一页页摊开，在石头上晾晒。\n\n待经卷晒干后，玄奘继续赶路。而那块大青石从此被认为沾了佛法的灵气，后人称之为"晾经石"。嘉峪关一带确实有一块被称为"晾经石"的巨石，常有信众前来朝拜。'
+            }
+        ];
+
+        // 状态变量
+        let currentIndex = 2; // 中间图片为当前显示
+        let isAnimating = false;
+        let autoRotateInterval = null;
+
+        // 配置参数
+        const radius = 450; // 圆柱半径
+        const itemWidth = 400;
+        const itemHeight = 280;
+
+        // 初始化图集
+        function initCarousel() {
+            if (!carouselStage) return;
+
+            // 清空舞台
+            carouselStage.innerHTML = '';
+
+            // 创建5张图片
+            for (let i = 0; i < storyImages.length; i++) {
+                const item = document.createElement('div');
+                item.className = 'carousel-3d-item';
+                item.setAttribute('data-index', i);
+
+                // 创建图片元素
+                const img = document.createElement('img');
+                // 尝试加载本地图片，如果失败则使用备用图片
+                img.onerror = function() {
+                    this.src = fallbackImages[i];
+                };
+                img.src = storyImages[i].src;
+                img.alt = storyImages[i].title;
+
+                // 添加标题
+                const caption = document.createElement('div');
+                caption.className = 'carousel-caption';
+                caption.textContent = storyImages[i].title;
+
+                item.appendChild(img);
+                item.appendChild(caption);
+
+                // 添加点击事件 - 显示故事文本
+                item.addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    showStoryText(index);
+                });
+
+                carouselStage.appendChild(item);
+            }
+
+            // 创建指示器
+            carouselIndicators.innerHTML = '';
+            for (let i = 0; i < storyImages.length; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'carousel-dot';
+                dot.setAttribute('data-index', i);
+                dot.addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    if (index !== currentIndex) {
+                        rotateToIndex(index);
+                    }
+                });
+                carouselIndicators.appendChild(dot);
+            }
+
+            // 初始更新位置
+            updateCarousel();
+
+            // 启动自动旋转
+            startAutoRotate();
+        }
+
+        // 更新所有图片的位置
+        function updateCarousel() {
+            const items = document.querySelectorAll('.carousel-3d-item');
+            if (items.length === 0) return;
+
+            const angleStep = 360 / items.length;
+
+            items.forEach((item, index) => {
+                // 计算相对角度
+                let relativeIndex = index - currentIndex;
+                if (relativeIndex < -Math.floor(items.length / 2)) {
+                    relativeIndex += items.length;
+                } else if (relativeIndex > Math.floor(items.length / 2)) {
+                    relativeIndex -= items.length;
+                }
+
+                const angle = relativeIndex * angleStep;
+                const radian = (angle * Math.PI) / 180;
+
+                // 计算3D位置 - 调整为更适合横版图片的分布
+                const x = Math.sin(radian) * radius;
+                const z = Math.cos(radian) * radius - radius * 0.8; // 让图片更靠近观察者
+                const y = Math.sin(Math.abs(relativeIndex) * 0.5) * 20; // 添加轻微的上下浮动效果
+
+                // 计算透明度
+                const distance = Math.abs(relativeIndex);
+                let opacity = 1;
+                if (distance > 2) {
+                    opacity = 0.3;
+                } else if (distance > 1) {
+                    opacity = 0.6;
+                }
+
+                // 计算缩放
+                let scale = 1;
+                if (distance === 0) {
+                    scale = 1.2; // 当前图片放大
+                } else if (distance === 1) {
+                    scale = 1;
+                } else {
+                    scale = 0.8;
+                }
+
+                // 应用变换
+                item.style.transform = `translateX(${x}px) translateY(${y}px) translateZ(${z}px) scale(${scale})`;
+                item.style.opacity = opacity;
+                item.style.zIndex = items.length - Math.abs(relativeIndex);
+
+                // 设置当前图片的样式
+                if (index === currentIndex) {
+                    item.style.boxShadow = '0 20px 40px rgba(255, 215, 0, 0.5), 0 0 0 3px #ffd700';
+                } else {
+                    item.style.boxShadow = '0 15px 35px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 215, 0, 0.3)';
+                }
+            });
+
+            // 更新指示器
+            const dots = document.querySelectorAll('.carousel-dot');
+            dots.forEach((dot, index) => {
+                if (index === currentIndex) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            });
+        }
+
+        // 旋转到指定索引
+        function rotateToIndex(index) {
+            if (isAnimating || index === currentIndex) return;
+
+            isAnimating = true;
+            currentIndex = index;
+            updateCarousel();
+
+            // 重置动画状态
+            setTimeout(() => {
+                isAnimating = false;
+            }, 600);
+
+            // 播放翻页音效
+            playPageFlipSound();
+        }
+
+        // 上一张
+        function prevImage() {
+            if (isAnimating) return;
+
+            currentIndex = (currentIndex - 1 + storyImages.length) % storyImages.length;
+            updateCarousel();
+
+            // 播放翻页音效
+            playPageFlipSound();
+
+            // 重置自动旋转计时器
+            resetAutoRotate();
+        }
+
+        // 下一张
+        function nextImage() {
+            if (isAnimating) return;
+
+            currentIndex = (currentIndex + 1) % storyImages.length;
+            updateCarousel();
+
+            // 播放翻页音效
+            playPageFlipSound();
+
+            // 重置自动旋转计时器
+            resetAutoRotate();
+        }
+
+        // 开始自动旋转
+        function startAutoRotate() {
+            if (autoRotateInterval) {
+                clearInterval(autoRotateInterval);
+            }
+
+            autoRotateInterval = setInterval(() => {
+                if (!isAnimating && storyOverlay && !storyOverlay.classList.contains('hidden')) {
+                    nextImage();
+                }
+            }, 6000); // 5秒切换一次
+        }
+
+        // 重置自动旋转计时器
+        function resetAutoRotate() {
+            if (autoRotateInterval) {
+                clearInterval(autoRotateInterval);
+                startAutoRotate();
+            }
+        }
+
+        // 停止自动旋转
+        function stopAutoRotate() {
+            if (autoRotateInterval) {
+                clearInterval(autoRotateInterval);
+                autoRotateInterval = null;
+            }
+        }
+
+        // 显示故事浮层
+        function showStoryOverlay() {
+            if (storyOverlay) {
+                // 隐藏其他浮层
+                const overlays = [
+                    document.getElementById('directoryOverlay'),
+                    document.getElementById('dynastyOverlay'),
+                    document.getElementById('jiayuOverlay'),
+                    document.getElementById('todoOverlay'),
+                    document.getElementById('poetryGameOverlay')
+                ];
+                overlays.forEach(overlay => {
+                    if (overlay) overlay.classList.add('hidden');
+                });
+
+                storyOverlay.classList.remove('hidden');
+                document.getElementById('page1').style.overflow = 'hidden';
+
+                // 初始化图集（如果还未初始化）
+                if (carouselStage.children.length === 0) {
+                    initCarousel();
+                }
+
+                // 启动自动旋转
+                startAutoRotate();
+
+                // 播放点击音效
+                playClickSound();
+            }
+        }
+
+        // 显示故事文本
+        function showStoryText(index) {
+            const story = storyTexts[index];
+            if (!story) return;
+
+            const storyTextOverlay = document.getElementById('storyTextOverlay');
+            const storyTextTitle = document.getElementById('storyTextTitle');
+            const storyTextContent = document.getElementById('storyTextContent');
+
+            if (storyTextTitle) storyTextTitle.textContent = story.title;
+            if (storyTextContent) storyTextContent.textContent = story.content;
+
+            if (storyTextOverlay) {
+                storyTextOverlay.classList.add('active');
+                playClickSound();
+            }
+        }
+
+        // 隐藏故事浮层
+        function hideStoryOverlay() {
+            if (storyOverlay) {
+                storyOverlay.classList.add('hidden');
+                document.getElementById('page1').style.overflow = 'auto';
+
+                // 停止自动旋转
+                stopAutoRotate();
+            }
+        }
+
+        // 隐藏故事文本
+        function hideStoryText() {
+            const storyTextOverlay = document.getElementById('storyTextOverlay');
+            if (storyTextOverlay) {
+                storyTextOverlay.classList.remove('active');
+            }
+        }
+
+        // 绑定事件
+        if (prevBtn) {
+            prevBtn.addEventListener('click', prevImage);
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', nextImage);
+        }
+
+        // 绑定关闭按钮事件
+        if (storyCloseBtn) {
+            storyCloseBtn.addEventListener('click', function() {
+                playClickSound();
+                hideStoryOverlay();
+                // 返回总目录
+                setTimeout(() => {
+                    document.getElementById('directoryOverlay').classList.remove('hidden');
+                }, 100);
+            });
+        } else {
+            console.error('长城故事关闭按钮未找到!');
+        }
+
+        // 点击遮罩层关闭
+        if (storyOverlay) {
+            storyOverlay.addEventListener('click', function(e) {
+                if (e.target === storyOverlay || e.target.classList.contains('overlay-bg')) {
+                    playClickSound();
+                    hideStoryOverlay();
+                    // 返回总目录
+                    setTimeout(() => {
+                        document.getElementById('directoryOverlay').classList.remove('hidden');
+                    }, 100);
+                }
+            });
+        }
+
+        // 点击故事文本遮罩层关闭
+        const storyTextOverlay = document.getElementById('storyTextOverlay');
+        const storyTextClose = document.getElementById('storyTextClose');
+        
+        // 绑定关闭按钮事件
+        if (storyTextClose) {
+            storyTextClose.addEventListener('click', function() {
+                playClickSound();
+                hideStoryText();
+            });
+        } else {
+            console.error('故事文本关闭按钮未找到!');
+        }
+        
+        if (storyTextOverlay) {
+            storyTextOverlay.addEventListener('click', function(e) {
+                if (e.target === storyTextOverlay) {
+                    playClickSound();
+                    hideStoryText();
+                }
+            });
+        }
+
+        // 键盘事件支持
+        document.addEventListener('keydown', function(e) {
+            if (storyOverlay && !storyOverlay.classList.contains('hidden')) {
+                if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    prevImage();
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    nextImage();
+                } else if (e.key === 'Escape') {
+                    // 如果故事文本显示中，先关闭文本
+                    const storyTextOverlay = document.getElementById('storyTextOverlay');
+                    if (storyTextOverlay && storyTextOverlay.classList.contains('active')) {
+                        hideStoryText();
+                    } else {
+                        hideStoryOverlay();
+                        // 返回总目录
+                        setTimeout(() => {
+                            document.getElementById('directoryOverlay').classList.remove('hidden');
+                        }, 100);
+                    }
+                }
+            } else {
+                // 如果只在故事文本显示时，按 ESC 关闭
+                const storyTextOverlay = document.getElementById('storyTextOverlay');
+                if (storyTextOverlay && storyTextOverlay.classList.contains('active')) {
+                    hideStoryText();
+                }
+            }
+        });
+
+        // 导出函数供其他部分调用
+        window.showStoryOverlay = showStoryOverlay;
+        window.hideStoryOverlay = hideStoryOverlay;
+    })();
+    </script>
+
+    <!-- 嘉峪关 3D 模型查看器脚本 -->
+    <script src="jiayu_model.js"></script>
+
+    <!-- 拼图游戏脚本 -->
+    <script src="puzzle_game.js"></script>
+
+    <!-- 点击音效脚本 - 使用 defer 异步加载，不阻塞页面 -->
+    <script src="sound_effects.js" defer></script>
+</body>
+</html>
